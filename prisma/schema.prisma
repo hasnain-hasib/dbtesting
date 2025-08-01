@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Plan {
+  HOBBY
+  REGULAR
+  PRO
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+enum SensorStatus {
+  INACTIVE
+  ACTIVE
+}
+
+model User {
+  id               String         @id @default(cuid())
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  email            String         @unique
+  name             String?
+  googleId         String?        @unique
+  stripeCustomerId String?
+  
+  subscription     Subscription?
+  payments         Payment[]
+  sensors          Sensor[]
+  
+  @@map("users")
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  userId        String
+  plan          Plan
+  amount        Float
+  currency      String        @default("USD")
+  status        PaymentStatus @default(PENDING)
+  gatewayTxnId  String?
+  createdAt     DateTime      @default(now())
+  
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("payments")
+}
+
+model Subscription {
+  id                   String    @id @default(cuid())
+  userId               String    @unique
+  plan                 Plan
+  stripeSubscriptionId String?
+  startedAt            DateTime  @default(now())
+  endedAt              DateTime?
+  
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("subscriptions")
+}
+
+model Sensor {
+  id            String               @id @default(cuid())
+  uid           String               @unique
+  name          String
+  ip            String?
+  userId        String
+  status        SensorStatus         @default(INACTIVE)
+
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data          SensorData[]
+  registrations SensorRegistration[]
+  mqttEndpoint  MqttEndpoint?
+  wifiSecret    WifiSecret?
+  
+  @@map("sensors")
+}
+
+model SensorData {
+  id        String   @id @default(cuid())
+  sensorId  String
+  mse       Float?
+  svddScore Float?
+  timestamp DateTime @default(now())
+  
+  sensor    Sensor   @relation(fields: [sensorId], references: [id], onDelete: Cascade)
+  
+  @@map("sensor_data")
+}
+
+model SensorRegistration {
+  id        String   @id @default(cuid())
+  sensorId  String
+  publicKey String   @unique            // <‑‑ NEW
+  vpnIp     String   @unique            // <‑‑ NEW
+  createdAt DateTime @default(now())
+
+  sensor    Sensor   @relation(fields: [sensorId], references: [id], onDelete: Cascade)
+
+  @@map("sensor_registrations")
+}
+
+model MqttEndpoint {
+  sensorId  String    @id // 1‑to‑1 with Sensor
+  topic     String    @unique
+  qos       Int       @default(0) // 0 | 1 | 2
+  retain    Boolean   @default(false)
+  lastSeen  DateTime?
+  createdAt DateTime  @default(now())
+
+  sensor    Sensor    @relation(fields: [sensorId], references: [id], onDelete: Cascade)
+
+  @@map("mqtt_endpoints")
+}
+
+model WifiSecret {
+  id        String   @id @default(cuid())
+  sensorId  String   @unique
+  ssid      String
+  passEnc   String   // encrypted password
+  expiresAt DateTime // TTL expiry
+  createdAt DateTime @default(now())
+
+  sensor    Sensor   @relation(fields: [sensorId], references: [id], onDelete: Cascade)
+
+  @@map("wifi_secrets")
+}

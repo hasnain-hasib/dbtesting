@@ -1,0 +1,24 @@
+{
+  "name": "dbtest",
+  "version": "1.0.0",
+  "description": "Node.js + Prisma + Docker Compose database testing project",
+  "main": "index.js",
+  "scripts": {
+    "reset": "prisma migrate reset --force",
+    "seed:sso": "node prisma/seed-sso.js",
+    "plan:hobby": "node prisma/seed-payment.js HOBBY",
+    "plan:regular": "node prisma/seed-payment.js REGULAR",
+    "plan:pro": "node prisma/seed-payment.js PRO",
+    "register": "echo 'Usage: npm run register -- <sensorUid> [publicKey]' && exit 1",
+    "register:all": "node prisma/register-all.js",
+    "feed": "node prisma/feed.js",
+    "analytics": "node prisma/analytics.js",
+    "flow:e2e": "npm run reset && npm run seed:sso && npm run plan:regular && npm run register:all && npm run feed"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.7.1"
+  },
+  "devDependencies": {
+    "prisma": "^5.7.1"
+  }
+}
